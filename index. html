@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Finance Bros - Jaksel Vibe</title>
+    <!-- Frameworks & Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Press+Start+2P&display=swap');
+        
+        :root {
+            --mario-red: #E52521;
+            --mario-blue: #049CD8;
+            --mario-green: #43B047;
+            --mario-yellow: #FBD000;
+            --mario-sky: #5C94FC;
+            --mario-dark: #000000;
+        }
+
+        body { 
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--mario-sky);
+            color: #000000;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-retro { font-family: 'Press Start 2P', cursive; line-height: 1.4; }
+
+        /* Clouds Background Animation */
+        .cloud-bg {
+            background-color: var(--mario-sky);
+            background-image: url('data:image/svg+xml;utf8,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><path d="M20 50 Q30 30 50 40 Q70 30 80 50 Q90 50 90 60 L10 60 Q10 50 20 50" fill="%23ffffff" opacity="0.6"/></svg>');
+            animation: moveClouds 30s linear infinite;
+        }
+        @keyframes moveClouds { from { background-position: 0 0; } to { background-position: 300px 0; } }
+
+        /* Retro UI Elements */
+        .mario-box {
+            background-color: #ffffff;
+            border: 4px solid var(--mario-dark);
+            box-shadow: 6px 6px 0px var(--mario-dark);
+            transition: all 0.2s;
+        }
+        
+        .mario-box-dark {
+            background-color: #222;
+            color: white;
+            border: 4px solid var(--mario-dark);
+            box-shadow: 6px 6px 0px rgba(0,0,0,0.5);
+        }
+
+        .mario-btn {
+            background-color: var(--mario-red);
+            color: #ffffff;
+            border: 4px solid var(--mario-dark);
+            box-shadow: 4px 4px 0px var(--mario-dark);
+            transition: all 0.1s ease;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .mario-btn:hover { filter: brightness(1.1); transform: translate(-2px, -2px); box-shadow: 6px 6px 0px var(--mario-dark); }
+        .mario-btn:active { transform: translate(4px, 4px); box-shadow: 0px 0px 0px var(--mario-dark); }
+        
+        .mario-btn-green { background-color: var(--mario-green); }
+        .mario-btn-yellow { background-color: var(--mario-yellow); color: #000; }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 280px;
+            background-color: var(--mario-red);
+            border-right: 4px solid var(--mario-dark);
+            box-shadow: 4px 0 0 rgba(0,0,0,0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 100;
+        }
+
+        .sidebar-item {
+            display: block;
+            padding: 15px 20px;
+            border-bottom: 4px solid rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            color: white;
+            text-shadow: 2px 2px 0px #000;
+        }
+
+        .sidebar-item.active {
+            background-color: var(--mario-yellow);
+            color: #000;
+            text-shadow: none;
+            border-left: 8px solid #000;
+        }
+        .sidebar-item:hover:not(.active) { background-color: rgba(255,255,255,0.2); }
+
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; left: -280px; height: 100vh; }
+            .sidebar.open { left: 0; }
+            .main-content { margin-left: 0 !important; }
+        }
+
+        .main-content { transition: margin-left 0.3s ease; }
+        @media (min-width: 769px) { .main-content { margin-left: 280px; } }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #222; border-left: 3px solid #000; }
+        ::-webkit-scrollbar-thumb { background: var(--mario-red); border: 2px solid #000; }
+
+        /* Toaster Animation */
+        .toast-enter { animation: slideIn 0.3s ease forwards, fadeOut 0.3s ease 3s forwards; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+    </style>
+</head>
+<body class="cloud-bg relative min-h-screen flex flex-col">
+
+    <!-- GAME NOTIFICATION TOAST -->
+    <div id="toastContainer" class="fixed top-5 right-5 z-[300] space-y-3 pointer-events-none"></div>
+
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen" class="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4">
+        <div class="relative bg-white p-8 md:p-10 mario-box w-full max-w-md mx-4">
+            <div class="text-center mb-8">
+                <div class="inline-block px-4 py-1 bg-[--mario-yellow] border-2 border-black text-black text-[10px] font-retro tracking-widest mb-4 uppercase">
+                    SCBD Server
+                </div>
+                <h1 class="text-2xl md:text-3xl font-retro text-[--mario-red] drop-shadow-[2px_2px_0_#000] mb-2 leading-tight">
+                    SUPER<br>FINANCE
+                </h1>
+                <p class="text-gray-600 text-[10px] font-retro mt-2 uppercase tracking-widest">BROS. JAKSEL EDITION</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="text-[10px] font-retro text-black uppercase block mb-2">Player Name</label>
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                        <input type="text" id="username" class="w-full bg-gray-100 border-4 border-black p-3 pl-12 text-black outline-none focus:border-[--mario-blue] font-bold" placeholder="fadhil">
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-[10px] font-retro text-black uppercase">Secret Code</label>
+                        <button type="button" onclick="autoFillHelper()" class="text-[9px] text-[--mario-blue] font-bold hover:underline font-retro">Hint</button>
+                    </div>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                        <input type="password" id="password" class="w-full bg-gray-100 border-4 border-black p-3 pl-12 pr-12 text-black outline-none focus:border-[--mario-blue] font-bold" placeholder="••••••••">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-black">
+                            <i id="eyeIcon" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-4 mario-btn font-retro text-xs md:text-sm">
+                    START GAME
+                </button>
+            </form>
+            <p id="loginError" class="mt-4 text-[--mario-red] text-[10px] font-retro text-center hidden animate-pulse uppercase">WRONG PASSWORD, BRO!</p>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="mainApp" class="hidden flex min-h-screen z-10 relative">
+        
+        <!-- SIDEBAR MENU -->
+        <aside id="sidebar" class="sidebar fixed top-0 h-full flex flex-col">
+            <div class="p-6 md:p-8 bg-black/20 border-b-4 border-black">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-white border-2 border-black flex items-center justify-center rounded-full font-retro text-xl text-[--mario-red]">M</div>
+                    <span class="text-sm font-retro text-white drop-shadow-[2px_2px_0_#000] leading-snug">JAKSEL<br><span class="text-[--mario-yellow]">FINANCE</span></span>
+                </div>
+            </div>
+            <nav class="flex-1 overflow-y-auto py-4">
+                <button onclick="showPage('dashboard')" id="nav-dashboard" class="sidebar-item active w-full text-left font-retro text-[10px] md:text-xs">
+                    <i class="fas fa-gamepad w-6 text-center"></i> WORLD 1 (Lobby)
+                </button>
+                <button onclick="showPage('transactions')" id="nav-transactions" class="sidebar-item w-full text-left font-retro text-[10px] md:text-xs">
+                    <i class="fas fa-coins w-6 text-center"></i> COIN TRACKER
+                </button>
+                <button onclick="showPage('budget')" id="nav-budget" class="sidebar-item w-full text-left font-retro text-[10px] md:text-xs">
+                    <i class="fas fa-shield-alt w-6 text-center"></i> POWER-UPS (Budget)
+                </button>
+                <button onclick="showPage('reports')" id="nav-reports" class="sidebar-item w-full text-left font-retro text-[10px] md:text-xs">
+                    <i class="fas fa-save w-6 text-center"></i> SAVE STATE (Intel)
+                </button>
+            </nav>
+            <div class="p-6 bg-black/40 border-t-4 border-black space-y-4">
+                <button onclick="triggerResetData()" class="text-[10px] font-retro text-white hover:text-[--mario-yellow] flex items-center gap-2 drop-shadow-[2px_2px_0_#000]">
+                    <i class="fas fa-bomb"></i> RESET WORLD
+                </button>
+                <button onclick="logout()" class="text-[10px] font-retro text-white hover:text-[--mario-yellow] flex items-center gap-2 drop-shadow-[2px_2px_0_#000]">
+                    <i class="fas fa-power-off"></i> QUIT GAME
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="main-content flex-1 p-4 md:p-8 lg:p-10 w-full overflow-hidden">
+            <!-- Mobile Navigation Trigger -->
+            <div class="md:hidden flex justify-between items-center mb-6 mario-box p-4 bg-white">
+                <button onclick="toggleSidebar()" class="text-2xl text-[--mario-red]"><i class="fas fa-bars"></i></button>
+                <span class="font-retro text-xs drop-shadow-[1px_1px_0_#000] text-[--mario-red]">JAKSEL <span class="text-[--mario-yellow]">FINANCE</span></span>
+                <div class="text-[10px] font-retro px-2 py-1 bg-[--mario-blue] text-white border-2 border-black">P1</div>
+            </div>
+
+            <!-- Page Title Header -->
+            <header class="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-6">
+                <div>
+                    <h2 id="pageTitle" class="text-2xl md:text-4xl font-retro text-black drop-shadow-[2px_2px_0_#fff] uppercase mb-2">World 1-1</h2>
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-1 bg-[--mario-red] border border-black"></span>
+                        <p class="text-[10px] font-retro text-gray-800 uppercase">Rank: <span class="text-[--mario-red] font-black">STAR PLAYER</span></p>
+                    </div>
+                </div>
+                
+                <!-- Balance Box -->
+                <div class="flex items-center mario-box-dark p-4 px-6 relative">
+                    <i class="fas fa-coins text-3xl text-[--mario-yellow] absolute -left-4 -top-4 drop-shadow-[2px_2px_0_#000] animate-bounce"></i>
+                    <div class="ml-4 text-right w-full">
+                        <p class="text-[8px] font-retro text-gray-400 uppercase mb-1">TOTAL CUAN (BALANCE)</p>
+                        <p id="headerBalance" class="text-xl md:text-2xl font-retro text-[--mario-yellow] drop-shadow-[2px_2px_0_#000]">Rp 0</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- PAGES -->
+            
+            <!-- PAGE: LOBBY (DASHBOARD) -->
+            <section id="dashboardPage" class="page-content space-y-8">
+                <!-- Status Row -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Total In -->
+                    <div class="mario-box p-6 border-b-8 border-b-[--mario-green]">
+                        <p class="text-[10px] font-retro text-gray-600 mb-4 flex justify-between items-center">
+                            <span>COINS IN (INCOME)</span>
+                            <i class="fas fa-plus-circle text-[--mario-green] text-xl"></i>
+                        </p>
+                        <p id="totalIn" class="text-xl font-retro text-[--mario-green] drop-shadow-[1px_1px_0_#000]">Rp 0</p>
+                    </div>
+                    <!-- Total Out -->
+                    <div class="mario-box p-6 border-b-8 border-b-[--mario-red]">
+                        <p class="text-[10px] font-retro text-gray-600 mb-4 flex justify-between items-center">
+                            <span>DAMAGE (EXPENSE)</span>
+                            <i class="fas fa-fire text-[--mario-red] text-xl"></i>
+                        </p>
+                        <p id="totalOut" class="text-xl font-retro text-[--mario-red] drop-shadow-[1px_1px_0_#000]">Rp 0</p>
+                    </div>
+                    <!-- Budget Left -->
+                    <div class="mario-box p-6 border-b-8 border-b-[--mario-blue]">
+                        <p class="text-[10px] font-retro text-gray-600 mb-4 flex justify-between items-center">
+                            <span>SHIELD HP (BUDGET)</span>
+                            <i class="fas fa-shield-alt text-[--mario-blue] text-xl"></i>
+                        </p>
+                        <p id="monthlyBudgetLeft" class="text-xl font-retro text-[--mario-blue] drop-shadow-[1px_1px_0_#000]">Rp 0</p>
+                    </div>
+                </div>
+
+                <!-- Graphs & Activity Log -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Chart Panel -->
+                    <div class="mario-box p-6 flex flex-col justify-between relative">
+                        <div class="absolute -top-3 -right-3 w-8 h-8 bg-[--mario-yellow] border-2 border-black rounded-full flex items-center justify-center shadow-[2px_2px_0_#000]">
+                            <i class="fas fa-chart-pie text-xs"></i>
+                        </div>
+                        <h3 class="font-retro text-sm mb-6 text-black">DAMAGE DISTRIBUTION</h3>
+                        <div class="h-64 relative flex items-center justify-center w-full">
+                            <canvas id="expenseChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Log Panel -->
+                    <div class="mario-box p-6 bg-gray-100">
+                        <div class="flex justify-between items-center mb-6 border-b-4 border-black pb-3">
+                            <h3 class="font-retro text-sm text-black">RECENT LOGS</h3>
+                            <button onclick="showPage('transactions')" class="text-[10px] font-retro text-[--mario-blue] hover:text-[--mario-red]">SEE ALL</button>
+                        </div>
+                        <div id="recentTransactions" class="space-y-3"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: LOOTING (TRANSACTIONS) -->
+            <section id="transactionsPage" class="page-content hidden space-y-8">
+                <!-- Add Transaction form -->
+                <div class="mario-box p-6 md:p-8 bg-[--mario-yellow] relative">
+                    <h3 class="font-retro text-sm md:text-base mb-6 text-black drop-shadow-[2px_2px_0_#fff]">ADD COINS ATAU DAMAGE, BRO!</h3>
+                    <form id="transactionForm" class="grid grid-cols-1 md:grid-cols-6 gap-4">
+                        <!-- Select Type -->
+                        <div class="flex flex-col">
+                            <label class="text-[10px] font-retro text-black mb-2">TYPE</label>
+                            <select id="tType" class="bg-white p-3 text-black font-bold outline-none border-4 border-black">
+                                <option value="out">Damage (Keluar)</option>
+                                <option value="in">Coin In (Masuk)</option>
+                            </select>
+                        </div>
+                        <!-- Select category -->
+                        <div class="flex flex-col">
+                            <label class="text-[10px] font-retro text-black mb-2">CATEGORY</label>
+                            <select id="tCategory" class="bg-white p-3 text-black font-bold outline-none border-4 border-black">
+                                <option>Gaji</option>
+                                <option>Makan</option>
+                                <option>Transport</option>
+                                <option>Hiburan</option>
+                                <option>Investasi</option>
+                                <option>Lain-lain</option>
+                            </select>
+                        </div>
+                        <!-- Input amount -->
+                        <div class="flex flex-col md:col-span-2">
+                            <label class="text-[10px] font-retro text-black mb-2">AMOUNT (IDR)</label>
+                            <input type="number" id="tAmount" class="bg-white p-3 text-black font-bold outline-none border-4 border-black" placeholder="e.g. 50000" required>
+                        </div>
+                        <!-- Input notes -->
+                        <div class="flex flex-col">
+                            <label class="text-[10px] font-retro text-black mb-2">NOTE</label>
+                            <input type="text" id="tNote" class="bg-white p-3 text-black font-bold outline-none border-4 border-black" placeholder="Healing vibe...">
+                        </div>
+                        <!-- Button submit -->
+                        <div class="flex flex-col justify-end">
+                            <button type="submit" class="mario-btn mario-btn-green font-retro text-[10px] py-4 shadow-[4px_4px_0_#000]">SAVE!</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Main Transaction Table -->
+                <div class="mario-box p-6 md:p-8 bg-white">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 border-b-4 border-black pb-4">
+                        <h3 class="font-retro text-sm text-black">TRACK RECORD</h3>
+                        
+                        <!-- Search & Filter Controls -->
+                        <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                            <input type="text" id="logSearch" onkeyup="filterLogs()" class="bg-gray-100 border-4 border-black text-[10px] font-retro px-3 py-2 outline-none w-full md:w-40" placeholder="SEARCH...">
+                            <select id="filterType" onchange="filterLogs()" class="bg-gray-100 border-4 border-black text-[10px] font-retro px-3 py-2 outline-none">
+                                <option value="ALL">ALL TYPES</option>
+                                <option value="in">COIN IN</option>
+                                <option value="out">DAMAGE</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left min-w-[600px]">
+                            <thead>
+                                <tr class="bg-black text-white text-[10px] font-retro">
+                                    <th class="p-3">DATE</th>
+                                    <th class="p-3">TYPE</th>
+                                    <th class="p-3">CATEGORY</th>
+                                    <th class="p-3">NOTE</th>
+                                    <th class="p-3 text-right">AMOUNT</th>
+                                    <th class="p-3 text-center">ACT</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionTableBody" class="font-bold">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: ARMOR (BUDGETS) -->
+            <section id="budgetPage" class="page-content hidden space-y-8">
+                <!-- Manage Budgets Form -->
+                <div class="mario-box p-6 md:p-8 bg-[--mario-blue]">
+                    <h3 class="font-retro text-sm md:text-base mb-6 text-white drop-shadow-[2px_2px_0_#000]">UPGRADE SHIELD HP (BUDGET)</h3>
+                    <form id="budgetForm" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="flex flex-col">
+                            <label class="text-[10px] font-retro text-white mb-2 drop-shadow-[1px_1px_0_#000]">CATEGORY</label>
+                            <select id="bCategory" class="bg-white p-3 text-black font-bold outline-none border-4 border-black">
+                                <option>Makan</option>
+                                <option>Transport</option>
+                                <option>Hiburan</option>
+                                <option>Investasi</option>
+                                <option>Lain-lain</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-col">
+                            <label class="text-[10px] font-retro text-white mb-2 drop-shadow-[1px_1px_0_#000]">LIMIT VALUE (IDR)</label>
+                            <input type="number" id="bLimit" class="bg-white p-3 text-black font-bold outline-none border-4 border-black" placeholder="e.g. 1000000" required>
+                        </div>
+                        <div class="flex flex-col justify-end">
+                            <button type="submit" class="mario-btn font-retro text-[10px] py-4 h-[52px]">UPGRADE!</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Budget visualization cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="budgetGrid">
+                    <!-- Cards injected dynamically here -->
+                </div>
+            </section>
+
+            <!-- PAGE: INTEL (REPORTS) -->
+            <section id="reportsPage" class="page-content hidden space-y-8">
+                <div class="mario-box p-10 text-center flex flex-col items-center justify-center min-h-[400px] relative overflow-hidden bg-white">
+                    <div class="absolute inset-0 bg-cover bg-center opacity-10" style="background-image: url('https://www.transparenttextures.com/patterns/cubes.png');"></div>
+                    
+                    <div class="relative z-10">
+                        <div class="w-24 h-24 bg-[--mario-yellow] border-4 border-black rounded-lg flex items-center justify-center mb-6 mx-auto shadow-[4px_4px_0_#000]">
+                            <i class="fas fa-file-pdf text-4xl text-black"></i>
+                        </div>
+                        <h3 class="text-xl md:text-2xl font-retro text-black mb-4">PRINT SAVE STATE!</h3>
+                        <p class="text-gray-700 max-w-md mx-auto mb-8 font-medium">
+                            Generate *literally* rekapan data keuangan lo ke format PDF biar gampang dicek atau dilaporin. No cap, ini rapi banget!
+                        </p>
+                        <button onclick="downloadPDF()" class="mario-btn mario-btn-green px-10 py-5 text-white font-retro text-xs md:text-sm shadow-[6px_6px_0_#000]">
+                            DOWNLOAD PDF
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL CONFIRMATION -->
+    <div id="customModal" class="fixed inset-0 bg-black/80 z-[250] hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white border-4 border-black p-8 max-w-sm w-full mario-box shadow-[10px_10px_0_#000]">
+            <h3 class="text-base font-retro text-[--mario-red] mb-4 text-center" id="modalTitle">ARE YOU SURE?</h3>
+            <p class="text-gray-700 text-sm mb-6 text-center font-medium" id="modalMessage">This action will reset your logs.</p>
+            <div class="flex gap-4">
+                <button id="modalConfirmBtn" class="flex-1 py-3 bg-[--mario-red] text-white font-retro border-4 border-black shadow-[4px_4px_0_#000] text-[10px] hover:translate-y-1 hover:shadow-none transition-all">CONFIRM</button>
+                <button onclick="closeModal()" class="flex-1 py-3 bg-gray-300 text-black font-retro border-4 border-black shadow-[4px_4px_0_#000] text-[10px] hover:translate-y-1 hover:shadow-none transition-all">CANCEL</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CORE JAVASCRIPT -->
+    <script>
+        // Dummy data biar UI nggak kosong melompong
+        const initialDummyData = [
+            { date: "26/05/2026", type: 'in', category: 'Gaji', amount: 8000000, note: "Gaji dari SCBD Vibes" },
+            { date: "25/05/2026", type: 'out', category: 'Makan', amount: 350000, note: "Nongkrong Senopati" },
+            { date: "24/05/2026", type: 'out', category: 'Transport', amount: 150000, note: "Gojek ke kantor" },
+            { date: "23/05/2026", type: 'out', category: 'Hiburan', amount: 500000, note: "Nonton konser indie" }
+        ];
+
+        let transactions = JSON.parse(localStorage.getItem('sf_mario_tx')) || initialDummyData;
+        let budgets = JSON.parse(localStorage.getItem('sf_mario_budgets')) || { 
+            "Makan": 2000000, "Transport": 1000000, "Hiburan": 1000000, "Investasi": 2000000
+        };
+        let myChart = null;
+
+        // Auto Load Initial State
+        if (!localStorage.getItem('sf_mario_tx')) localStorage.setItem('sf_mario_tx', JSON.stringify(transactions));
+        if (!localStorage.getItem('sf_mario_budgets')) localStorage.setItem('sf_mario_budgets', JSON.stringify(budgets));
+
+        // Auto login helper logic
+        function autoFillHelper() {
+            document.getElementById('username').value = "fadhil";
+            document.getElementById('password').value = "hemat pangkal kaya";
+            showToast("HINT APPLIED!", "Credentials autofilled, bro!", "info");
+        }
+
+        function togglePasswordVisibility() {
+            const p = document.getElementById('password');
+            const i = document.getElementById('eyeIcon');
+            p.type = p.type === 'password' ? 'text' : 'password';
+            i.classList.toggle('fa-eye'); i.classList.toggle('fa-eye-slash');
+        }
+
+        // Login Handler
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('username').value.trim();
+            const p = document.getElementById('password').value.trim();
+            if (u.toLowerCase() === 'fadhil' && p === 'hemat pangkal kaya') {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                
+                showToast("1-UP!", "Login Succeeded. Welcome to World 1-1.", "success");
+                
+                updateDashboard(); 
+                renderTransactions();
+                renderBudgets();
+            } else {
+                const err = document.getElementById('loginError');
+                err.classList.remove('hidden');
+                showToast("GAME OVER", "Wrong password *literally*!", "danger");
+                setTimeout(() => err.classList.add('hidden'), 3000);
+            }
+        });
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+        // Switch Tab Pages
+        function showPage(id) {
+            document.querySelectorAll('.page-content').forEach(p => p.classList.add('hidden'));
+            document.getElementById(id + 'Page').classList.remove('hidden');
+            document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
+            
+            const navItem = document.getElementById('nav-' + id);
+            if(navItem) navItem.classList.add('active');
+            
+            const titles = {
+                'dashboard': 'World 1-1 (Lobby)',
+                'transactions': 'Coin Tracker',
+                'budget': 'Power-Up Shields',
+                'reports': 'Save State Intel'
+            };
+            document.getElementById('pageTitle').innerText = titles[id] || 'World 1-1';
+            
+            if(id === 'dashboard') updateDashboard();
+            if(id === 'transactions') renderTransactions();
+            if(id === 'budget') renderBudgets();
+            
+            if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+        }
+
+        function formatIDR(n) { 
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n); 
+        }
+
+        function updateDashboard() {
+            const exp = transactions.filter(t => t.type === 'out').reduce((a, b) => a + b.amount, 0);
+            const inc = transactions.filter(t => t.type === 'in').reduce((a, b) => a + b.amount, 0);
+            const bal = inc - exp;
+            
+            document.getElementById('headerBalance').innerText = formatIDR(bal);
+            document.getElementById('totalIn').innerText = formatIDR(inc);
+            document.getElementById('totalOut').innerText = formatIDR(exp);
+            
+            let totalActiveLimit = Object.values(budgets).reduce((a,b)=>a+b, 0);
+            let totalSpentInBudgetedCats = transactions
+                .filter(t => t.type === 'out' && budgets[t.category] !== undefined)
+                .reduce((a, b) => a + b.amount, 0);
+            
+            const remainingShield = totalActiveLimit - totalSpentInBudgetedCats;
+            document.getElementById('monthlyBudgetLeft').innerText = formatIDR(remainingShield < 0 ? 0 : remainingShield);
+
+            renderRecentTransactions(); 
+            renderChart();
+        }
+
+        // Add Transaction
+        document.getElementById('transactionForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const type = document.getElementById('tType').value;
+            const category = document.getElementById('tCategory').value;
+            const amt = parseInt(document.getElementById('tAmount').value);
+            const note = document.getElementById('tNote').value.trim() || 'No Note';
+            
+            if(!amt || amt <= 0) { showToast("ERROR", "Koin harus valid bro", "danger"); return; }
+
+            transactions.unshift({ date: new Date().toLocaleDateString('id-ID'), type, category, amount: amt, note });
+            localStorage.setItem('sf_mario_tx', JSON.stringify(transactions));
+            
+            if (type === 'in') showToast("COIN GET!", `Secured +${formatIDR(amt)}`, "success");
+            else { showToast("OUCH!", `Damage Taken -${formatIDR(amt)}`, "warning"); checkBudgetAlert(category); }
+
+            updateDashboard(); renderTransactions(); e.target.reset();
+        });
+
+        // Add Budget
+        document.getElementById('budgetForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const cat = document.getElementById('bCategory').value;
+            const limit = parseInt(document.getElementById('bLimit').value);
+            
+            if(!limit || limit <= 0) { showToast("ERROR", "Shield power must be valid", "danger"); return; }
+            budgets[cat] = limit;
+            localStorage.setItem('sf_mario_budgets', JSON.stringify(budgets));
+            
+            showToast("POWER UP!", `${cat} shield upgraded to ${formatIDR(limit)}`, "success");
+            renderBudgets(); e.target.reset();
+        });
+
+        function filterLogs() {
+            const query = document.getElementById('logSearch').value.toLowerCase();
+            const typeFilter = document.getElementById('filterType').value;
+
+            const filtered = transactions.filter(t => {
+                const matchesQuery = t.note.toLowerCase().includes(query) || t.category.toLowerCase().includes(query);
+                const matchesType = typeFilter === 'ALL' || t.type === typeFilter;
+                return matchesQuery && matchesType;
+            });
+            renderTransactionsList(filtered);
+        }
+
+        function renderTransactions() { renderTransactionsList(transactions); }
+
+        function renderTransactionsList(listData) {
+            const container = document.getElementById('transactionTableBody');
+            if(!listData.length) {
+                container.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-gray-500 font-retro text-[10px]">NO LOGS FOUND YET, BRO!</td></tr>`;
+                return;
+            }
+
+            container.innerHTML = listData.map((t, idx) => {
+                const globalIdx = transactions.indexOf(t);
+                const isIncome = t.type === 'in';
+                return `
+                <tr class="border-b-4 border-gray-100 hover:bg-yellow-50 transition-colors">
+                    <td class="p-3 text-xs text-gray-500">${t.date}</td>
+                    <td class="p-3">
+                        <span class="px-2 py-1 text-[8px] font-retro border-2 border-black ${isIncome ? 'bg-[--mario-green] text-white' : 'bg-[--mario-red] text-white'}">
+                            ${isIncome ? '+ COIN' : '- DAMAGE'}
+                        </span>
+                    </td>
+                    <td class="p-3 uppercase text-black font-bold">${t.category}</td>
+                    <td class="p-3 text-gray-600 max-w-[150px] truncate" title="${t.note}">${t.note}</td>
+                    <td class="p-3 text-right font-black ${isIncome ? 'text-[--mario-green]' : 'text-[--mario-red]'}">
+                        ${isIncome ? '+' : '-'}${formatIDR(t.amount)}
+                    </td>
+                    <td class="p-3 text-center">
+                        <button onclick="triggerDeleteTransaction(${globalIdx})" class="text-gray-400 hover:text-[--mario-red] transition-colors"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderRecentTransactions() {
+            const recent = transactions.slice(0, 4);
+            document.getElementById('recentTransactions').innerHTML = recent.length ? recent.map(t => `
+                <div class="flex justify-between items-center p-3 border-l-4 ${t.type === 'in' ? 'border-[--mario-green]' : 'border-[--mario-red]'} bg-white shadow-sm mb-2">
+                    <div>
+                        <p class="text-xs font-bold uppercase text-black">${t.category}</p>
+                        <p class="text-[10px] text-gray-500 mt-1">${t.note}</p>
+                    </div>
+                    <p class="font-bold text-sm ${t.type === 'in' ? 'text-[--mario-green]' : 'text-[--mario-red]'}">
+                        ${t.type === 'in' ? '+' : '-'}${formatIDR(t.amount)}
+                    </p>
+                </div>
+            `).join('') : '<p class="text-center text-gray-500 font-retro text-[8px] py-6">NO LOGS</p>';
+        }
+
+        function renderBudgets() {
+            const container = document.getElementById('budgetGrid');
+            container.innerHTML = '';
+
+            Object.keys(budgets).forEach(cat => {
+                const limit = budgets[cat];
+                const spent = transactions.filter(t => t.type === 'out' && t.category === cat).reduce((a, b) => a + b.amount, 0);
+                
+                const percentage = Math.min((spent / limit) * 100, 100).toFixed(0);
+                const remaining = limit - spent;
+                const isOverBudget = spent > limit;
+
+                let barColor = 'bg-[--mario-green]';
+                if (percentage >= 100) barColor = 'bg-[--mario-red] animate-pulse';
+                else if (percentage >= 80) barColor = 'bg-[--mario-yellow]';
+
+                container.innerHTML += `
+                <div class="mario-box p-6 flex flex-col justify-between ${isOverBudget ? 'border-[--mario-red]' : ''}">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <h4 class="text-sm font-retro uppercase text-black drop-shadow-[1px_1px_0_#ccc]">${cat}</h4>
+                            <span class="text-[8px] font-retro border-2 border-black px-1 py-0.5 ${isOverBudget ? 'bg-[--mario-red] text-white' : 'bg-gray-100 text-black'}">
+                                ${percentage}% DMG
+                            </span>
+                        </div>
+                        <div class="w-full bg-gray-200 h-4 border-2 border-black mb-4 p-0.5">
+                            <div class="h-full ${barColor} relative" style="width: ${percentage}%"></div>
+                        </div>
+                        <div class="space-y-1 text-xs font-medium text-gray-700">
+                            <div class="flex justify-between"><span>Max HP:</span><span class="text-black font-bold">${formatIDR(limit)}</span></div>
+                            <div class="flex justify-between"><span>Hit Taken:</span><span class="text-black font-bold">${formatIDR(spent)}</span></div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t-2 border-dashed border-gray-300 flex justify-between items-center text-[10px] font-retro">
+                        <span>STATUS</span>
+                        <span class="${isOverBudget ? 'text-[--mario-red]' : 'text-[--mario-green]'}">
+                            ${isOverBudget ? 'BROKEN!' : 'SAFE'}
+                        </span>
+                    </div>
+                </div>`;
+            });
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            const categorySums = {};
+            Object.keys(budgets).forEach(cat => categorySums[cat] = 0);
+            
+            transactions.filter(t => t.type === 'out').forEach(t => {
+                if (!categorySums[t.category]) categorySums[t.category] = 0;
+                categorySums[t.category] += t.amount;
+            });
+
+            const labels = Object.keys(categorySums).filter(key => categorySums[key] > 0);
+            const data = labels.map(key => categorySums[key]);
+            const palette = ['#E52521', '#049CD8', '#FBD000', '#43B047', '#C84C0C', '#000000'];
+
+            if(myChart) myChart.destroy();
+            if(data.length === 0) {
+                myChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: { labels: ['NO DAMAGE'], datasets: [{ data: [1], backgroundColor: ['#eeeeee'], borderColor: '#000', borderWidth: 4 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                });
+                return;
+            }
+
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels, datasets: [{ data, backgroundColor: palette, borderColor: '#000', borderWidth: 4, hoverOffset: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#000', font: { family: 'Fredoka', weight: 'bold', size: 12 } } } } }
+            });
+        }
+
+        // Modals & Toasts
+        function showModal(title, msg, onConfirm) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalMessage').innerText = msg;
+            document.getElementById('customModal').classList.remove('hidden');
+            document.getElementById('modalConfirmBtn').onclick = () => { onConfirm(); closeModal(); };
+        }
+        function closeModal() { document.getElementById('customModal').classList.add('hidden'); }
+
+        function showToast(title, body, type="success") {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            let colors = "bg-[--mario-green] text-white";
+            let icon = "fa-star";
+            if(type === "danger") { colors = "bg-[--mario-red] text-white"; icon = "fa-bomb"; } 
+            else if (type === "warning") { colors = "bg-[--mario-yellow] text-black"; icon = "fa-exclamation-triangle"; }
+            else if (type === "info") { colors = "bg-[--mario-blue] text-white"; icon = "fa-info-circle"; }
+
+            toast.className = `p-4 border-4 border-black ${colors} flex items-start gap-3 w-72 shadow-[6px_6px_0_#000] relative toast-enter`;
+            toast.innerHTML = `<i class="fas ${icon} mt-0.5 text-lg drop-shadow-[1px_1px_0_#000]"></i><div class="flex-1"><h5 class="text-[10px] font-retro drop-shadow-[1px_1px_0_rgba(0,0,0,0.5)]">${title}</h5><p class="text-[11px] font-bold mt-1 leading-snug">${body}</p></div>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        function checkBudgetAlert(category) {
+            const limit = budgets[category];
+            if(!limit) return;
+            const spent = transactions.filter(t => t.type === 'out' && t.category === category).reduce((a, b) => a + b.amount, 0);
+            if (spent > limit) showToast("SHIELD BROKEN!", `Overbudget di ${category} *literally* ${formatIDR(spent - limit)}`, "danger");
+            else if (spent >= limit * 0.8) showToast("WARNING", `${category} HP lo tinggal dikit bro!`, "warning");
+        }
+
+        function triggerDeleteTransaction(index) {
+            showModal("DELETE LOG?", `Yakin mau apus track record "${transactions[index].note}" dari *save state* lo?`, () => {
+                transactions.splice(index, 1);
+                localStorage.setItem('sf_mario_tx', JSON.stringify(transactions));
+                showToast("DELETED", `Log berhasil diilangin dari dimensi.`, "info");
+                updateDashboard(); renderTransactions();
+            });
+        }
+
+        function triggerResetData() {
+            showModal("RESET WORLD?", "Ini bakal ngehapus semua log & budget lo balik ke Level 1. *Literally* ilang semua.", () => {
+                transactions = []; budgets = { "Makan": 2000000, "Transport": 1000000, "Hiburan": 1000000 };
+                localStorage.setItem('sf_mario_tx', JSON.stringify(transactions));
+                localStorage.setItem('sf_mario_budgets', JSON.stringify(budgets));
+                showToast("GAME RESET", "Semua data udah wipe out.", "danger");
+                updateDashboard(); renderTransactions(); renderBudgets(); showPage('dashboard');
+            });
+        }
+
+        function downloadPDF() {
+            try {
+                showToast("GENERATING...", "Printing *save state* PDF, please wait!", "info");
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('p', 'mm', 'a4');
+                
+                doc.rect(5, 5, 200, 287, 'S'); // Border
+                doc.setFillColor(229, 37, 33); // Mario Red
+                doc.rect(6, 6, 198, 40, 'F');
+                
+                doc.setFont("Helvetica", "bold");
+                doc.setFontSize(20);
+                doc.setTextColor(255, 255, 255);
+                doc.text("SUPER FINANCE BROS. REPORT", 12, 20);
+                
+                doc.setFontSize(10);
+                doc.setTextColor(255, 208, 0); // Yellow
+                doc.text(`JAKSEL EDITION | PRINTED: ${new Date().toLocaleDateString()}`, 12, 28);
+                
+                const exp = transactions.filter(t => t.type === 'out').reduce((a, b) => a + b.amount, 0);
+                const inc = transactions.filter(t => t.type === 'in').reduce((a, b) => a + b.amount, 0);
+                const bal = inc - exp;
+                
+                doc.setFillColor(0, 0, 0);
+                doc.rect(130, 10, 68, 30, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(10);
+                doc.text("TOTAL COINS (BALANCE)", 134, 18);
+                doc.setFontSize(12);
+                doc.setTextColor(255, 208, 0);
+                doc.text(formatIDR(bal), 134, 26);
+                doc.setFontSize(8);
+                doc.setTextColor(200, 200, 200);
+                doc.text(`IN: ${formatIDR(inc)} | OUT: ${formatIDR(exp)}`, 134, 34);
+                
+                // Budgets Table
+                doc.setFontSize(12);
+                doc.setTextColor(229, 37, 33);
+                doc.text("POWER-UP SHIELDS (BUDGETS)", 12, 60);
+                
+                const budgetRows = Object.keys(budgets).map(cat => {
+                    const limit = budgets[cat];
+                    const spent = transactions.filter(t => t.type === 'out' && t.category === cat).reduce((a, b) => a + b.amount, 0);
+                    return [ cat.toUpperCase(), formatIDR(limit), formatIDR(spent), formatIDR(limit - spent), spent > limit ? 'BROKEN!' : 'SAFE' ];
+                });
+                
+                doc.autoTable({
+                    startY: 65, head: [['CATEGORY', 'MAX HP', 'HIT TAKEN', 'REMAINING', 'STATUS']],
+                    body: budgetRows, theme: 'grid',
+                    headStyles: { fillColor: [4, 156, 216], textColor: 255, fontStyle: 'bold' },
+                    styles: { fontSize: 9, font: "Helvetica" }
+                });
+                
+                // Transactions
+                const nextY = doc.previousAutoTable.finalY + 15;
+                doc.setFontSize(12);
+                doc.setTextColor(229, 37, 33);
+                doc.text("RECENT WORLD LOGS", 12, nextY);
+                
+                const txRows = transactions.map(t => [
+                    t.date, t.type === 'in' ? 'COIN IN' : 'DAMAGE', t.category.toUpperCase(), t.note, formatIDR(t.amount)
+                ]);
+                
+                doc.autoTable({
+                    startY: nextY + 5, head: [['DATE', 'TYPE', 'CATEGORY', 'NOTE', 'AMOUNT']],
+                    body: txRows, theme: 'striped',
+                    headStyles: { fillColor: [0, 0, 0], textColor: 255, fontStyle: 'bold' },
+                    styles: { fontSize: 8, font: "Helvetica" }
+                });
+                
+                doc.save(`Super-Finance-Jaksel-${new Date().toISOString().slice(0,10)}.pdf`);
+                showToast("1-UP!", "PDF *literally* berhasil di-download bro!", "success");
+            } catch (err) {
+                console.error("PDF Generate error", err);
+                showToast("ERROR", "Waduh, error pas nge-print: " + err.message, "danger");
+            }
+        }
+
+        function logout() { showModal("QUIT GAME?", "Yakin mau cabut dari SCBD Server?", () => location.reload() ); }
+    </script>
+</body>
+</html>
+
+
+```
